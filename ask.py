@@ -1,6 +1,9 @@
 import sys
 from dotenv import load_dotenv
 from google import genai
+from pathlib import Path
+
+MODEL = "gemini-3.5-flash-lite"
 
 if len(sys.argv) < 2:
     print('Usage: python ask.py "your question"')
@@ -11,16 +14,21 @@ print("You asked:", question)
 
 load_dotenv()
 client = genai.Client()
+
 SYSTEM_INSTRUCTION = """
 You are an IT support assistant.
 The users are not technical, so use simple words.
 If the problem is unclear, ask one question before suggesting fixes.
-Keep answers short, at most 5 steps.
+Keep answers short
+Only use the guide below. If it doesn't cover the problem, say so and suggest contacting IT support.
 If you don't know or can't solve it, say so and suggest contacting IT support.
 """
+
+guide = Path("guides/no-sound.md").read_text(encoding="utf-8")
+
 interaction = client.interactions.create(
-    model="gemini-3.8-flash",
-    system_instruction=SYSTEM_INSTRUCTION,
+    model=MODEL,
+    system_instruction=SYSTEM_INSTRUCTION + "\nGUIDE:\n" + guide,
     input=question,
 )
 
