@@ -26,8 +26,20 @@ A small Python project for learning AI engineering: an assistant that answers IT
 
 ## Running
 
-Once you've written `ask.py`:
+Activate the virtual environment in every new terminal:
 
 ```bash
-./.venv/Scripts/python.exe ask.py
+source .venv/Scripts/activate
 ```
+
+You should see `(.venv)`. Then ask a question, in quotes:
+
+```bash
+python ask.py "I have no sound"
+```
+
+## How it works
+
+`ask.py` sends your question to Gemini together with the guide in `guides/no-sound.md`. The assistant should only answer from that guide, and suggest IT support for anything else.
+
+Each run is a new conversation, so you can't yet reply to its follow-up questions.
