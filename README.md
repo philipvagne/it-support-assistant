@@ -34,42 +34,74 @@ Run these commands in the project folder.
 
 ## Running
 
-There are two scripts. Run them from the project folder.
+Run the scripts from the project folder.
 
-| Script | What it does | Guides used |
-|--------|--------------|-------------|
-| `ask.py` | Answers one question, then exits | Only `guides/no-sound.md` |
-| `chat.py` | A conversation that remembers earlier messages | All `.md` files in `guides/` |
-
-Ask one question:
+| Script | What it does |
+|--------|--------------|
+| `ask.py` | Answers one question using only `guides/no-sound.md`, then exits |
+| `chat.py` | A conversation that picks a guide from `guides/` |
+| `find_guide.py` | The earlier keyword version, kept as a baseline. `chat.py` doesn't use it |
 
 ```bash
 python ask.py "I have no sound"
 ```
 
-Start a conversation (type `quit` to exit):
-
 ```bash
 python chat.py
 ```
 
-Both scripts also show how many tokens each answer used.
+```bash
+python find_guide.py
+```
 
-The guides so far are `no-sound.md` and `no-microphone.md`.
+Type `quit` to leave `chat.py` or `find_guide.py`. `find_guide.py` doesn't call the API.
 
-## How it works
+## How chat.py works
 
-- The script sends your question to Gemini together with the instructions and the guide text.
-- The instructions tell the assistant to use simple words, only use the guides, and suggest IT support if they don't cover the problem. The model may not always follow this.
-- For memory, `chat.py` passes `previous_interaction_id` with each new message, which links it to the earlier conversation. The memory ends when you quit.
+1. At startup it makes an embedding (a list of numbers describing the meaning) of each guide.
+2. It compares your question with each guide and picks the closest one.
+3. If the score is below 0.70, it asks you to choose between the two closest guides, or "None of these".
+4. It keeps that guide for the whole chat and sends it to Gemini with each message.
+5. It remembers the conversation through `previous_interaction_id`, until you quit.
+
+The model is told to give one step at a time and to only use the guide. It may not always follow this.
+
+## Tests
+
+These two test keyword matching only. They are free, since they don't call the API:
+
+```bash
+python test_find_guide.py
+```
+
+```bash
+python test_hard.py
+```
+
+This one prints embedding scores for the `test_hard.py` sentences. It calls the API:
+
+```bash
+python embed_guide.py
+```
+
+[tests.md](tests.md) is a manual test list for `ask.py`.
+
+## What I learned
+
+On `test_hard.py`:
+
+- Keywords found the right guide in 0 of 5 real problems. They passed 1 of 6 overall, and that one was an unrelated question (a printer).
+- Embeddings ranked the right guide first in all 5.
+- No score limit could cleanly separate the unrelated question, so the assistant asks when unsure.
 
 ## Known limitations
 
-- Every guide the script uses is sent with every message.
-- There is no retrieval yet (picking only the relevant guide).
-- The answer language is inconsistent. A Swedish question may get an English answer.
-- Testing is manual.
-- [tests.md](tests.md) only covers `ask.py`.
+- There are only two guides: no sound and no microphone.
+- The test set is very small.
+- The 0.70 limit was chosen from the same six sentences in `test_hard.py`.
+- There is no automatic test of `chat.py`.
+- Each chat uses one guide. Restart `chat.py` for a different problem.
+- The answer language is inconsistent.
 
 ## Privacy
 
