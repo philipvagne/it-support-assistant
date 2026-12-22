@@ -1,11 +1,9 @@
 import sys
 from dotenv import load_dotenv
 from google import genai
-from pathlib import Path
+from retrieval import load_guides, rank_guides
 
 MODEL = "gemini-3.5-flash-lite"
-EMBED_MODEL = "gemini-embedding-2"
-LIMIT = 0.70
 
 SYSTEM_INSTRUCTION = """
 You are an IT support assistant.
@@ -23,25 +21,8 @@ load_dotenv()
 client = genai.Client()
 
 
-def embed(text):
-    result = client.models.embed_content(model=EMBED_MODEL, contents=text)
-    return result.embeddings[0].values
-
-
-def similarity(a, b):
-    dot = sum(x * y for x, y in zip(a, b))
-    length_a = sum(x * x for x in a) ** 0.5
-    length_b = sum(y * y for y in b) ** 0.5
-    return dot / (length_a * length_b)
-
-
 # Setup: read and embed every guide once
-guides = []
-for path in Path("guides").glob("*.md"):
-    text = path.read_text(encoding="utf-8")
-    title = text.splitlines()[0].lstrip("# ")
-    guides.append({"title": title, "text": text,
-                   "vector": embed("title: none | text: " + text)})
+guides = load_guides(client)
 
 if not guides:
     print("Sorry, I can't answer right now. Please contact IT support.")
@@ -86,10 +67,9 @@ while True:
                 continue
 
         elif guide is None:
-            vector = embed("task: search result | query: " + question)
-            ranked = sorted(guides, key=lambda g: similarity(vector, g["vector"]), reverse=True)
+            ranked, confident = rank_guides(client, guides, question)
 
-            if similarity(vector, ranked[0]["vector"]) >= LIMIT:
+            if confident:
                 guide = ranked[0]
             else:
                 options = ranked[:2]
