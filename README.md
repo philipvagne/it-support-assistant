@@ -84,6 +84,12 @@ This one prints embedding scores for the `tests/test_hard.py` sentences. It call
 python -m experiments.embed_guide
 ```
 
+`tests/test_new.py` holds 10 sentences for testing how a guide is chosen. This scores them with the same code `chat.py` uses, and counts each as direct, asked or wrong. It calls the API:
+
+```bash
+python -m tests.score_new
+```
+
 [tests/tests.md](tests/tests.md) is a manual test list for `experiments/ask.py`.
 
 ## What I learned
@@ -93,6 +99,14 @@ On `tests/test_hard.py`:
 - Keywords found the right guide in 0 of 5 real problems. They passed 1 of 6 overall, and that one was an unrelated question (a printer).
 - Embeddings ranked the right guide first in all 5.
 - No score limit could cleanly separate the unrelated question, so the assistant asks when unsure.
+
+On `tests/test_new.py`, 10 sentences written before any scoring:
+
+- 8 went directly to the right guide.
+- 2 unrelated ones asked the user.
+- 0 were wrong.
+
+This is a small test with only two guides.
 
 ## Known limitations
 
