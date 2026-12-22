@@ -31,11 +31,16 @@ except FileNotFoundError:
     print("(Developer note: guides/no-sound.md is missing.)")
     sys.exit(1)
 
-interaction = client.interactions.create(
-    model=MODEL,
-    system_instruction=SYSTEM_INSTRUCTION + "\nGUIDE:\n" + guide,
-    input=question,
-)
+try:
+    interaction = client.interactions.create(
+        model=MODEL,
+        system_instruction=SYSTEM_INSTRUCTION + "\nGUIDE:\n" + guide,
+        input=question,
+    )
+except Exception as error:
+    print("Sorry, I can't answer right now. Please contact IT support.")
+    print("(Developer note:", type(error).__name__, error, ")")
+    sys.exit(1)
 
 print(interaction.output_text)
 
