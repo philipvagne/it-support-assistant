@@ -1,4 +1,4 @@
-from find_guide import find_guide, choose_guide
+from experiments.find_guide import find_guide, choose_guide
 
 TESTS = [
     ("My microphone doesn't work", "no-microphone.md"),

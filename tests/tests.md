@@ -2,7 +2,7 @@
 
 Wording varies between runs, so judge what the answer does.
 
-Run each one with `python ask.py "question"`.
+Run each one with `python -m experiments.ask "question"`.
 
 Results in this table are from before the language rule was added.
 

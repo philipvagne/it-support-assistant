@@ -1,4 +1,4 @@
-from find_guide import find_guide, choose_guide
+from experiments.find_guide import find_guide, choose_guide
 
 HARD_TESTS = [
     ("Everything on my computer is completely silent", "no-sound.md"),

@@ -1,7 +1,7 @@
 from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
-from test_hard import HARD_TESTS
+from tests.test_hard import HARD_TESTS
 
 MODEL = "gemini-embedding-2"
 

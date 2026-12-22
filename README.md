@@ -38,12 +38,12 @@ Run the scripts from the project folder.
 
 | Script | What it does |
 |--------|--------------|
-| `ask.py` | Answers one question using only `guides/no-sound.md`, then exits |
+| `experiments/ask.py` | Answers one question using only `guides/no-sound.md`, then exits |
 | `chat.py` | A conversation that picks a guide from `guides/` |
-| `find_guide.py` | The earlier keyword version, kept as a baseline. `chat.py` doesn't use it |
+| `experiments/find_guide.py` | The earlier keyword version, kept as a baseline. `chat.py` doesn't use it |
 
 ```bash
-python ask.py "I have no sound"
+python -m experiments.ask "I have no sound"
 ```
 
 ```bash
@@ -51,10 +51,10 @@ python chat.py
 ```
 
 ```bash
-python find_guide.py
+python -m experiments.find_guide
 ```
 
-Type `quit` to leave `chat.py` or `find_guide.py`. `find_guide.py` doesn't call the API.
+Type `quit` to leave `chat.py` or `experiments/find_guide.py`. `find_guide.py` doesn't call the API.
 
 ## How chat.py works
 
@@ -71,24 +71,24 @@ The model is told to give one step at a time and to only use the guide. It may n
 These two test keyword matching only. They are free, since they don't call the API:
 
 ```bash
-python test_find_guide.py
+python -m tests.test_find_guide
 ```
 
 ```bash
-python test_hard.py
+python -m tests.test_hard
 ```
 
-This one prints embedding scores for the `test_hard.py` sentences. It calls the API:
+This one prints embedding scores for the `tests/test_hard.py` sentences. It calls the API:
 
 ```bash
-python embed_guide.py
+python -m experiments.embed_guide
 ```
 
-[tests.md](tests.md) is a manual test list for `ask.py`.
+[tests/tests.md](tests/tests.md) is a manual test list for `experiments/ask.py`.
 
 ## What I learned
 
-On `test_hard.py`:
+On `tests/test_hard.py`:
 
 - Keywords found the right guide in 0 of 5 real problems. They passed 1 of 6 overall, and that one was an unrelated question (a printer).
 - Embeddings ranked the right guide first in all 5.
@@ -98,7 +98,7 @@ On `test_hard.py`:
 
 - There are only two guides: no sound and no microphone.
 - The test set is very small.
-- The 0.70 limit was chosen from the same six sentences in `test_hard.py`.
+- The 0.70 limit was chosen from the same six sentences in `tests/test_hard.py`.
 - There is no automatic test of `chat.py`.
 - Each chat uses one guide. Restart `chat.py` for a different problem.
 - The answer language is inconsistent.

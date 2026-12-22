@@ -6,7 +6,7 @@ from pathlib import Path
 MODEL = "gemini-3.5-flash-lite"
 
 if len(sys.argv) < 2:
-    print('Usage: python ask.py "your question"')
+    print('Usage: python -m experiments.ask "your question"')
     sys.exit(1)
 
 question = sys.argv[1]
