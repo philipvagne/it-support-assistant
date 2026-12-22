@@ -18,11 +18,13 @@ If you don't know or can't solve it, say so and suggest contacting IT support.
 load_dotenv()
 client = genai.Client()
 
-try:
-    guide = Path("guides/no-sound.md").read_text(encoding="utf-8")
-except FileNotFoundError:
+guides = ""
+for path in Path("guides").glob("*.md"):
+    guides += path.read_text(encoding="utf-8") + "\n\n"
+
+if guides == "":
     print("Sorry, I can't answer right now. Please contact IT support.")
-    print("(Developer note: guides/no-sound.md is missing.)")
+    print("(Developer note: no guides found in guides/.)")
     sys.exit(1)
 
 print("Describe your problem. Type 'quit' to exit.")
@@ -42,7 +44,7 @@ while True:
     try:
         interaction = client.interactions.create(
             model=MODEL,
-            system_instruction=SYSTEM_INSTRUCTION + "\nGUIDE:\n" + guide,
+            system_instruction=SYSTEM_INSTRUCTION + "\nGUIDES:\n" + guides,
             input=question,
             previous_interaction_id=previous_id,
         )
@@ -50,7 +52,7 @@ while True:
         print("Sorry, I can't answer right now. Please contact IT support.")
         print("(Developer note:", type(error).__name__, error, ")")
         continue
-        
+
     previous_id = interaction.id
     print("Assistant:", interaction.output_text)
     print("(tokens in:", interaction.usage.total_input_tokens,
