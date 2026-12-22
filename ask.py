@@ -24,7 +24,12 @@ Only use the guide below. If it doesn't cover the problem, say so and suggest co
 If you don't know or can't solve it, say so and suggest contacting IT support.
 """
 
-guide = Path("guides/no-sound.md").read_text(encoding="utf-8")
+try:
+    guide = Path("guides/no-sound.md").read_text(encoding="utf-8")
+except FileNotFoundError:
+    print("Sorry, I can't answer right now. Please contact IT support.")
+    print("(Developer note: guides/no-sound.md is missing.)")
+    sys.exit(1)
 
 interaction = client.interactions.create(
     model=MODEL,
