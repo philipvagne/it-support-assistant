@@ -330,7 +330,7 @@ while True:
                 print("Assistant: Please type one of the numbers.")
                 continue
 
-        elif guide is None and not NO_GUIDE:
+        elif guide is None and not NO_GUIDE and not outside_guides:
             ranked, confident = rank_guides(client, guides, question)
 
             if confident:
@@ -344,8 +344,15 @@ while True:
                 print(f"  {len(options) + 1}. None of these")
                 continue
 
+        message = question
         if NO_GUIDE:
             instruction = NO_GUIDE_INSTRUCTION
+        elif TECH and guide is None:
+            # "None of these" was chosen: the call stays outside the guides
+            instruction = TECH_INSTRUCTION + "\nGUIDE:\nThere is no guide for this call."
+            if previous_id is None:
+                # The model hasn't seen the problem yet
+                message = problem + "\n" + question
         elif TECH:
             instruction = TECH_INSTRUCTION + "\nGUIDE:\n" + guide["text"]
         else:
@@ -357,7 +364,7 @@ while True:
         interaction = client.interactions.create(
             model=MODEL,
             system_instruction=instruction,
-            input=question,
+            input=message,
             previous_interaction_id=previous_id,
             **extra,
         )
@@ -368,15 +375,19 @@ while True:
 
     previous_id = interaction.id
     reply = interaction.output_text or ""
-    title = "none" if NO_GUIDE else guide["title"]
+    title = "none" if guide is None else guide["title"]
 
     if TECH:
         answer = read_tech_reply(reply)
         if answer is None:
             reply = "Could not read the answer. Add a note to try again."
         else:
+            if guide is None:
+                answer["covered_by_guide"] = False
             if not answer["covered_by_guide"]:
-                log_unanswered("no_guide", title, first_problem, question)
+                # A fix in a call already logged only needs the solved_no_guide line
+                if not (answer["solved"] and outside_guides):
+                    log_unanswered("no_guide", title, first_problem, question)
                 outside_guides = True
             # The note that solved it is what a new guide would need
             if answer["solved"] and outside_guides and not fix_logged:
