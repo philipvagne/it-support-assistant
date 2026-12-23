@@ -1,4 +1,4 @@
-"""Tests of the technician mode in chat.py, with a fake Gemini client.
+"""Tests of the conversation in chat.py, with a fake Gemini client.
 
 Run with: python -m tests.test_chat
 No API calls are made and nothing is written to unanswered.txt.
@@ -43,9 +43,14 @@ class FakeClient:
             "result": "unknown",
             "next_step": "Inget",
         }
+        if "response_format" in request:
+            reply = json.dumps(answer)
+        else:
+            # Plain text: normal mode, and general advice in technician mode
+            reply = "[NO_GUIDE] Kontakta IT." if "okänt" in note else "Gör så här."
         return types.SimpleNamespace(
             id=f"id{len(self.calls)}",
-            output_text=json.dumps(answer),
+            output_text=reply,
             usage=types.SimpleNamespace(total_input_tokens=0, total_output_tokens=0),
         )
 
@@ -68,8 +73,8 @@ class FakeLog(io.StringIO):
         super().close()
 
 
-def run_call(*notes):
-    """Type the notes into chat.py --tech. Returns (screen text, log, API calls)."""
+def run_call(*notes, options=("--tech",)):
+    """Type the notes into chat.py. Returns (screen text, log, API calls)."""
     client = FakeClient()
     log = []
     screen = io.StringIO()
@@ -89,7 +94,7 @@ def run_call(*notes):
 
     with mock.patch.dict(sys.modules, fake_modules), \
             mock.patch.object(Path, "open", open_file), \
-            mock.patch.object(sys, "argv", ["chat.py", "--tech"]), \
+            mock.patch.object(sys, "argv", ["chat.py", *options]), \
             mock.patch("builtins.input", side_effect=[*notes, "quit"]), \
             contextlib.redirect_stdout(screen):
         runpy.run_path(str(CHAT), run_name="__main__")
@@ -145,6 +150,23 @@ class TechnicianMode(unittest.TestCase):
         screen, log, calls = run_call(
             "okänt fel", "okänt, funkar nu", "ny", "okänt annat", "okänt, funkar nu")
         self.assertEqual(reasons(log).count("solved_no_guide"), 2)
+
+
+class NormalMode(unittest.TestCase):
+
+    def test_conversation_log_and_giving_up(self):
+        screen, log, calls = run_call("skrivaren strular", "okänt fel", options=())
+        self.assertIn("Assistant: Gör så här.", screen)
+        self.assertIn("Assistant: Kontakta IT.", screen)
+        self.assertNotIn("[NO_GUIDE]", screen)
+        self.assertEqual(calls[1]["previous_interaction_id"], "id1")
+        self.assertEqual(reasons(log), ["no_guide"])
+
+        # "None of these" twice in normal mode ends with contacting IT support
+        screen, log, calls = run_call("oklart fel", "3", "oklart igen", "3", options=())
+        self.assertIn("explain the problem again", screen)
+        self.assertIn("I can't help with this one", screen)
+        self.assertEqual(reasons(log), ["none_chosen", "none_chosen"])
 
 
 if __name__ == "__main__":

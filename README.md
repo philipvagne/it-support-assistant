@@ -70,7 +70,17 @@ python chat.py --no-guide
 
 This is an experiment mode for comparing answers with and without guides. It picks no guide and logs nothing. The model gets a shorter set of instructions of its own, so a difference in the answers may not come from the guide alone.
 
-## How chat.py works
+## How the code is split
+
+| File | What it does |
+|------|--------------|
+| `chat.py` | The terminal: reads what you type and shows the result |
+| `assistant.py` | The decisions: what happens with a note, what is remembered and what is logged |
+| `retrieval.py` | Reads the guides and picks the closest one |
+
+`assistant.py` doesn't read input or show answers. It returns a result, so that another interface, such as a window, can use the same rules.
+
+## How it works
 
 This describes the normal mode.
 
@@ -120,7 +130,7 @@ The model is told to count only what you typed as facts, to leave out names and 
 
 ## Log of unanswered questions
 
-`chat.py` adds a line to `unanswered.txt` when:
+The assistant adds a line to `unanswered.txt` when:
 
 - you pick "None of these" (`none_chosen`),
 - the model says there is no guide for it (`no_guide`). In normal mode it marks its reply with `[NO_GUIDE]`, which is removed before you see it, or
@@ -130,7 +140,7 @@ Each line has the date and time, the reason, the guide (if any), your first mess
 
 ## Tests
 
-This tests the technician mode: the memory, the log and what happens when a call is solved or has no guide. It uses a fake Gemini client, so it needs no API key and costs nothing. It checks what the code does with an answer, not how good Gemini's answers are:
+This tests the conversation: in technician mode the memory, the log and what happens when a call is solved or has no guide, and in normal mode the replies, the log and giving up. It uses a fake Gemini client, so it needs no API key and costs nothing. It checks what the code does with an answer, not how good Gemini's answers are:
 
 ```bash
 python -m tests.test_chat
@@ -181,7 +191,7 @@ This measures guide choice only. Not all the sentences are unseen: some have inf
 - The test set is small, and not all of it is unseen.
 - The score doesn't measure how good the answers are.
 - The 0.70 limit was chosen early on, from six sentences.
-- The automatic tests of technician mode use a fake model. Normal mode's conversation is only tested by hand.
+- The automatic tests of the conversation use a fake model, so they don't show how good Gemini's answers are.
 - Whether a problem is solved, or covered by a guide, is the model's judgement.
 - Each chat or call uses one guide. For a different problem, restart `chat.py`, or type `ny` in technician mode.
 - Some guide steps couldn't be fully checked.
