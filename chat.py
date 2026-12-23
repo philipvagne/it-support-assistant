@@ -82,6 +82,34 @@ Say when to escalate.
 SUGGEST_OFFER = "Skriv 'förslag' för allmänna råd utan guide."
 SUGGEST_WARNING = "!! EJ FRÅN EN GUIDE - kontrollera innan du säger det"
 
+# Technician mode: the draft ticket note, made when the technician types 'ticket'
+TICKET_INSTRUCTION = """
+You write a draft ticket note for an IT support technician, in Swedish, about the call so far.
+Use only what the technician typed as facts. The assistant's questions show what a short reply refers to, but its suggestions are not things that were tested.
+problem: what the caller reported.
+tested: only things that were actually checked and confirmed. Leave the list empty if nothing was.
+result: "solved" or "not solved" only if the technician said so, otherwise "unknown".
+next_step: what remains, or "Inget".
+Leave out names, ID numbers and other personal details.
+"""
+
+TICKET_FORMAT = {
+    "type": "text",
+    "mime_type": "application/json",
+    "schema": {
+        "type": "object",
+        "properties": {
+            "problem": {"type": "string"},
+            "tested": {"type": "array", "items": {"type": "string"}},
+            "result": {"type": "string", "enum": ["solved", "not solved", "unknown"]},
+            "next_step": {"type": "string"},
+        },
+        "required": ["problem", "tested", "result", "next_step"],
+    },
+}
+TICKET_RESULTS = {"solved": "Löst", "not solved": "Inte löst", "unknown": "Okänt"}
+TICKET_WARNING = "UTKAST - kontrollera innan du skickar"
+
 NO_GUIDE = "--no-guide" in sys.argv[1:]
 TECH = "--tech" in sys.argv[1:] and not NO_GUIDE
 
@@ -149,6 +177,45 @@ def suggest_without_guide(problem, previous_id):
           "out:", interaction.usage.total_output_tokens, ")")
 
 
+def ticket_layout(text):
+    """Turn the model's JSON into a ticket note, or None if it can't be used."""
+    try:
+        note = json.loads(text)
+        tested = note["tested"]
+        lines = [
+            TICKET_WARNING,
+            "Ärende: " + note["problem"],
+            "Testat:" if tested else "Testat: Inget bekräftat",
+            *["  - " + item for item in tested],
+            "Resultat: " + TICKET_RESULTS[note["result"]],
+            "Nästa steg: " + note["next_step"],
+        ]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return "\n".join(lines)
+
+
+def draft_ticket(previous_id):
+    """Print a draft note about the call. Nothing is sent or saved."""
+    try:
+        interaction = client.interactions.create(
+            model=MODEL,
+            system_instruction=TICKET_INSTRUCTION,
+            input="Skriv ärendeanteckningen för samtalet.",
+            previous_interaction_id=previous_id,
+            response_format=TICKET_FORMAT,
+        )
+    except Exception as error:
+        print("Sorry, I can't draft the note right now.")
+        print("(Developer note:", type(error).__name__, error, ")")
+        return
+
+    note = ticket_layout(interaction.output_text or "")
+    print(note or "Could not read the note. Type 'ticket' to try again.")
+    print("(tokens in:", interaction.usage.total_input_tokens,
+          "out:", interaction.usage.total_output_tokens, ")")
+
+
 load_dotenv()
 client = genai.Client()
 
@@ -166,7 +233,8 @@ else:
         sys.exit(1)
 
 if TECH:
-    print("Type short notes about the call. 'ny' starts a new call, 'quit' exits.")
+    print("Type short notes about the call. 'ticket' drafts a note, "
+          "'ny' starts a new call, 'quit' exits.")
 else:
     print("Describe your problem. Type 'quit' to exit.")
 
@@ -196,6 +264,14 @@ while True:
             suggest_without_guide(offered_problem, previous_id)
         else:
             print("'förslag' only works right after it is offered.")
+        continue
+
+    if TECH and question.lower() == "ticket":
+        # previous_id is not updated, so the note stays out of the call's memory
+        if previous_id is None:
+            print("There is no call to write about yet.")
+        else:
+            draft_ticket(previous_id)
         continue
 
     if TECH and question.lower() == "ny":
