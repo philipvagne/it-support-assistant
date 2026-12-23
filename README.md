@@ -130,7 +130,13 @@ Each line has the date and time, the reason, the guide (if any), your first mess
 
 ## Tests
 
-These two test keyword matching only. They don't call the API:
+This tests the technician mode: the memory, the log and what happens when a call is solved or has no guide. It uses a fake Gemini client, so it needs no API key and costs nothing. It checks what the code does with an answer, not how good Gemini's answers are:
+
+```bash
+python -m tests.test_chat
+```
+
+The next two test keyword matching only. They don't call the API:
 
 ```bash
 python -m tests.test_find_guide
@@ -175,7 +181,7 @@ This measures guide choice only. Not all the sentences are unseen: some have inf
 - The test set is small, and not all of it is unseen.
 - The score doesn't measure how good the answers are.
 - The 0.70 limit was chosen early on, from six sentences.
-- There is no automatic test of the conversation, the log or the ticket note. They have been tested by hand.
+- The automatic tests of technician mode use a fake model. Normal mode's conversation is only tested by hand.
 - Whether a problem is solved, or covered by a guide, is the model's judgement.
 - Each chat or call uses one guide. For a different problem, restart `chat.py`, or type `ny` in technician mode.
 - Some guide steps couldn't be fully checked.
