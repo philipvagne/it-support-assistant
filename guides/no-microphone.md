@@ -4,6 +4,7 @@
 - Others can't hear me
 - My microphone doesn't work
 - I can hear people, but they can't hear me
+- Others say I sound quiet or far away
 
 ## Steps
 1. Check your headset or microphone: it is charged and turned on, or the cable is plugged in.
