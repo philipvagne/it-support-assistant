@@ -17,4 +17,8 @@ NEW_TESTS = [
     ("Hey, the internet seems to have stopped working on my computer. Everything else is fine.", "no-internet.md"),
     ("Hej! Jag kommer inte ut på internet från min dator, det står bara att jag saknar anslutning.", "no-internet.md"),
     ("Internet verkar ha försvunnit helt här. Jag kan inte öppna några hemsidor längre.", "no-internet.md"),
+    ("I'm trying to print a document but nothing happens when I click print. Can someone help?", "printer.md"),
+    ("The printer keeps saying there's a problem and won't print anything. I need to get some papers out.", "printer.md"),
+    ("Jag försöker skriva ut några papper men det kommer ingenting från skrivaren.", "printer.md"),
+    ("Skrivaren verkar ha slutat fungera, den bara står där och gör ingenting när jag försöker skriva ut.", "printer.md"),
 ]
