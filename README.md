@@ -77,8 +77,8 @@ This is an experiment mode for comparing answers with and without guides. It pic
 | `chat.py` | The terminal: reads what you type and shows the result |
 | `assistant.py` | The decisions: what happens with a note, what is remembered and what is logged |
 | `retrieval.py` | Reads the guides and picks the closest one |
-| `app.py` | Opens the window (in progress) |
-| `window.html` | The layout and style of the window |
+| `app.py` | The window: sends your note to `assistant.py` and prepares what to show |
+| `window.html` | The window's layout and style, and the script that draws the conversation |
 
 `assistant.py` doesn't read input or show answers. It returns a result, so that another interface, such as a window, can use the same rules.
 
@@ -88,7 +88,9 @@ This is an experiment mode for comparing answers with and without guides. It pic
 python app.py
 ```
 
-So far it only shows the layout: the text field and buttons do nothing yet, and it makes no API calls. Use `chat.py` to talk to the assistant.
+The window runs technician mode. Type a note and press Enter or `Skicka`. Your notes, the questions to ask (`FRÅGA UPPRINGAREN`) and the likely cause (`TROLIGAST`) are shown as separate blocks, with the guide's name at the top. When it is unsure which guide fits, type the number from the list. It uses the same rules and log as `chat.py`, and calls the API in the same way. The guides are read at your first note, so that one takes longer.
+
+Not in the window yet: `Ticket`, `Nytt samtal` and `förslag`. To start a new call, close the window and open it again, or use `python chat.py --tech` for all the commands.
 
 ## How it works
 
@@ -202,6 +204,7 @@ This measures guide choice only. Not all the sentences are unseen: some have inf
 - The score doesn't measure how good the answers are.
 - The 0.70 limit was chosen early on, from six sentences.
 - The automatic tests of the conversation use a fake model, so they don't show how good Gemini's answers are.
+- The window has no automatic tests.
 - Whether a problem is solved, or covered by a guide, is the model's judgement.
 - Each chat or call uses one guide. For a different problem, restart `chat.py`, or type `ny` in technician mode.
 - Some guide steps couldn't be fully checked.

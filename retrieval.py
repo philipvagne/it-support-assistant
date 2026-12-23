@@ -19,7 +19,7 @@ def similarity(a, b):
 def load_guides(client):
     """Read and embed every guide."""
     guides = []
-    for path in Path("guides").glob("*.md"):
+    for path in (Path(__file__).parent / "guides").glob("*.md"):
         text = path.read_text(encoding="utf-8")
         title = text.splitlines()[0].lstrip("# ")
         guides.append({"title": title, "text": text,

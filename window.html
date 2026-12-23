@@ -42,6 +42,35 @@
 
   #placeholder { color: #8a94a3; }
 
+  /* One block per thing said: a small label above the text */
+  .block {
+    max-width: 640px;
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    background: #ffffff;
+    border: 1px solid #d9dde3;
+    border-radius: 8px;
+    white-space: pre-wrap;  /* keeps the line breaks in the text */
+    overflow-wrap: anywhere;
+  }
+
+  .label {
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #5f6b7a;
+  }
+
+  .you { margin-left: auto; background: #e3edfb; border-color: #c5d8f5; }
+  .ask { border-left: 4px solid #1f5fbf; }
+  .warning { background: #fff4d6; border-color: #e8c468; }
+
+  .small {
+    margin: -4px 0 14px;
+    font-size: 12px;
+    color: #8a94a3;
+  }
+
   footer {
     padding: 12px 16px;
     background: #ffffff;
@@ -68,6 +97,7 @@
   }
 
   button:hover { background: #eef1f5; }
+  button:disabled { opacity: 0.45; cursor: default; }
 
   #send {
     color: #ffffff;
@@ -83,8 +113,8 @@
   <header>
     <h1>IT-support</h1>
     <span id="guide">Guide: –</span>
-    <button type="button" id="ticket">Ticket</button>
-    <button type="button" id="new-call">Nytt samtal</button>
+    <button type="button" id="ticket" disabled title="Kommer senare">Ticket</button>
+    <button type="button" id="new-call" disabled title="Kommer senare">Nytt samtal</button>
   </header>
 
   <main id="conversation">
@@ -97,6 +127,69 @@
       <button type="button" id="send">Skicka</button>
     </div>
   </footer>
+
+  <script>
+    const conversation = document.getElementById("conversation");
+    const note = document.getElementById("note");
+    const button = document.getElementById("send");
+    let waiting = false;
+
+    // textContent shows everything as plain text, never as HTML
+    function element(className, text) {
+      const div = document.createElement("div");
+      div.className = className;
+      div.textContent = text;
+      return div;
+    }
+
+    function addBlock(block) {
+      const div = element("block " + block.style, "");
+      if (block.label) div.append(element("label", block.label));
+      div.append(element("", block.text));
+      conversation.append(div);
+    }
+
+    // Locks the input while the answer is on its way, so nothing is sent twice
+    function setWaiting(on) {
+      waiting = on;
+      note.disabled = on;
+      button.disabled = on;
+    }
+
+    async function send() {
+      const text = note.value.trim();
+      if (text === "" || waiting || !window.pywebview) return;
+
+      document.getElementById("placeholder")?.remove();
+      addBlock({label: "Du:", text: text, style: "you"});
+      note.value = "";
+      setWaiting(true);
+      const thinking = element("small", "Tänker...");
+      conversation.append(thinking);
+      conversation.scrollTop = conversation.scrollHeight;
+
+      try {
+        // Runs Api.send in app.py and waits for what it returns
+        const view = await window.pywebview.api.send(text);
+        thinking.remove();
+        view.blocks.forEach(addBlock);
+        if (view.tokens) conversation.append(element("small", view.tokens));
+        if (view.guide) document.getElementById("guide").textContent = "Guide: " + view.guide;
+      } catch (error) {
+        thinking.remove();
+        addBlock({label: "FEL", text: String(error), style: "warning"});
+      }
+
+      setWaiting(false);
+      conversation.scrollTop = conversation.scrollHeight;
+      note.focus();
+    }
+
+    button.addEventListener("click", send);
+    note.addEventListener("keydown", event => {
+      if (event.key === "Enter") send();
+    });
+  </script>
 
 </body>
 </html>
