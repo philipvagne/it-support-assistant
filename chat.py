@@ -69,6 +69,19 @@ TECH_FORMAT = {
     },
 }
 
+# Technician mode fallback: general advice when there is no guide
+SUGGEST_INSTRUCTION = """
+You help an IT support technician.
+Answer in Swedish.
+Give up to three things to check, safest first, starting with checks that change nothing.
+Say if you are unsure.
+Never suggest anything that could delete data, change security settings or affect other users.
+Never ask for passwords, PIN codes, login codes or personal details.
+Say when to escalate.
+"""
+SUGGEST_OFFER = "Skriv 'förslag' för allmänna råd utan guide."
+SUGGEST_WARNING = "!! EJ FRÅN EN GUIDE - kontrollera innan du säger det"
+
 NO_GUIDE = "--no-guide" in sys.argv[1:]
 TECH = "--tech" in sys.argv[1:] and not NO_GUIDE
 
@@ -116,6 +129,26 @@ def tech_layout(answer):
     return ask + "\nTROLIGAST: " + answer["likely_cause"]
 
 
+def suggest_without_guide(problem, previous_id):
+    """Print general advice for a problem that no guide covers."""
+    try:
+        interaction = client.interactions.create(
+            model=MODEL,
+            system_instruction=SUGGEST_INSTRUCTION,
+            input=problem,
+            previous_interaction_id=previous_id,
+        )
+    except Exception as error:
+        print("Sorry, I can't answer right now. Please contact IT support.")
+        print("(Developer note:", type(error).__name__, error, ")")
+        return
+
+    print(SUGGEST_WARNING)
+    print(interaction.output_text or "")
+    print("(guide: none | tokens in:", interaction.usage.total_input_tokens,
+          "out:", interaction.usage.total_output_tokens, ")")
+
+
 load_dotenv()
 client = genai.Client()
 
@@ -143,6 +176,7 @@ options = []
 problem = ""
 first_problem = ""
 none_count = 0
+suggest_problem = ""  # set when 'förslag' is offered (technician mode)
 
 while True:
     question = input("You: ").strip()
@@ -152,6 +186,17 @@ while True:
 
     if question.lower() == "quit":
         break
+
+    # The offer only lasts for the next thing typed
+    offered_problem = suggest_problem
+    suggest_problem = ""
+
+    if TECH and question.lower() == "förslag":
+        if offered_problem:
+            suggest_without_guide(offered_problem, previous_id)
+        else:
+            print("'förslag' only works right after it is offered.")
+        continue
 
     if TECH and question.lower() == "ny":
         # New call: forget the conversation and the chosen guide
@@ -182,6 +227,8 @@ while True:
                 none_count += 1
                 if TECH:
                     print("Assistant: No guide chosen. Add more notes, or type 'ny'.")
+                    print(SUGGEST_OFFER)
+                    suggest_problem = problem
                 elif none_count >= 2:
                     print("Assistant: I can't help with this one. Please contact IT support.")
                 else:
@@ -239,6 +286,9 @@ while True:
             if not answer["covered_by_guide"]:
                 log_unanswered("no_guide", title, first_problem, question)
             reply = tech_layout(answer)
+            if not answer["covered_by_guide"]:
+                reply += "\n" + SUGGEST_OFFER
+                suggest_problem = question
     elif not NO_GUIDE and "[NO_GUIDE]" in reply:
         reply = reply.replace("[NO_GUIDE]", "").strip()
         log_unanswered("no_guide", title, first_problem, question)

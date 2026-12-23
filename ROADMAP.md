@@ -13,6 +13,7 @@ Target: a first showable version in about two weeks (from 23 December 2026). Qua
 - [ ] Give the steps to try
 - [ ] Say when to escalate
 - [ ] Show which guide the answer came from
+- [ ] Later: try Google Search grounding so suggestions come with sources, after checking the cost
 
 ### 2. Ticket note
 - [ ] Draft the problem
