@@ -48,6 +48,7 @@ Write in Swedish, with menu names as written in the guide.
 questions: 1 to 3 short questions the technician can read aloud, each about one thing only.
 likely_cause: the most likely cause and what to try, 1-2 sentences.
 covered_by_guide: Check whether the guide covers the caller's actual problem. If it only covers something similar, set covered_by_guide to false.
+solved: true only if the technician has said that the problem is fixed.
 
 Only use the guide below. Where it says to contact IT support, tell the technician to escalate.
 Never ask for passwords, PIN codes, login codes or personal details.
@@ -61,11 +62,12 @@ TECH_FORMAT = {
         "type": "object",
         "properties": {
             "covered_by_guide": {"type": "boolean"},
+            "solved": {"type": "boolean"},
             "questions": {"type": "array", "items": {"type": "string"},
                           "minItems": 1, "maxItems": 3},
             "likely_cause": {"type": "string"},
         },
-        "required": ["covered_by_guide", "questions", "likely_cause"],
+        "required": ["covered_by_guide", "solved", "questions", "likely_cause"],
     },
 }
 
@@ -133,6 +135,7 @@ def read_tech_reply(text):
     try:
         answer = json.loads(text)
         valid = (isinstance(answer["covered_by_guide"], bool)
+                 and isinstance(answer["solved"], bool)
                  and isinstance(answer["likely_cause"], str)
                  and isinstance(answer["questions"], list)
                  and len(answer["questions"]) > 0
@@ -144,6 +147,10 @@ def read_tech_reply(text):
 
 def tech_layout(answer):
     """Turn the model's answer into the text the technician sees."""
+    # A solved call needs no more questions, so the code ignores them
+    if answer["solved"]:
+        return "Löst. Skriv 'ticket' för anteckning eller 'ny' för nytt samtal."
+
     if not answer["covered_by_guide"]:
         return "Det finns ingen guide för detta. Eskalera ärendet."
 
@@ -158,7 +165,10 @@ def tech_layout(answer):
 
 
 def suggest_without_guide(problem, previous_id):
-    """Print general advice for a problem that no guide covers."""
+    """Print general advice for a problem that no guide covers.
+
+    Returns the new interaction id, so the advice stays in the call's memory.
+    """
     try:
         interaction = client.interactions.create(
             model=MODEL,
@@ -169,12 +179,13 @@ def suggest_without_guide(problem, previous_id):
     except Exception as error:
         print("Sorry, I can't answer right now. Please contact IT support.")
         print("(Developer note:", type(error).__name__, error, ")")
-        return
+        return previous_id
 
     print(SUGGEST_WARNING)
     print(interaction.output_text or "")
     print("(guide: none | tokens in:", interaction.usage.total_input_tokens,
           "out:", interaction.usage.total_output_tokens, ")")
+    return interaction.id
 
 
 def ticket_layout(text):
@@ -245,6 +256,8 @@ problem = ""
 first_problem = ""
 none_count = 0
 suggest_problem = ""  # set when 'förslag' is offered (technician mode)
+outside_guides = False  # this call had something no guide covers
+fix_logged = False  # the fix is only logged once per call
 
 while True:
     question = input("You: ").strip()
@@ -261,7 +274,7 @@ while True:
 
     if TECH and question.lower() == "förslag":
         if offered_problem:
-            suggest_without_guide(offered_problem, previous_id)
+            previous_id = suggest_without_guide(offered_problem, previous_id)
         else:
             print("'förslag' only works right after it is offered.")
         continue
@@ -282,6 +295,8 @@ while True:
         problem = ""
         first_problem = ""
         none_count = 0
+        outside_guides = False
+        fix_logged = False
         print("New call.")
         continue
 
@@ -305,6 +320,7 @@ while True:
                     print("Assistant: No guide chosen. Add more notes, or type 'ny'.")
                     print(SUGGEST_OFFER)
                     suggest_problem = problem
+                    outside_guides = True
                 elif none_count >= 2:
                     print("Assistant: I can't help with this one. Please contact IT support.")
                 else:
@@ -361,8 +377,13 @@ while True:
         else:
             if not answer["covered_by_guide"]:
                 log_unanswered("no_guide", title, first_problem, question)
+                outside_guides = True
+            # The note that solved it is what a new guide would need
+            if answer["solved"] and outside_guides and not fix_logged:
+                log_unanswered("solved_no_guide", title, first_problem, question)
+                fix_logged = True
             reply = tech_layout(answer)
-            if not answer["covered_by_guide"]:
+            if not answer["covered_by_guide"] and not answer["solved"]:
                 reply += "\n" + SUGGEST_OFFER
                 suggest_problem = question
     elif not NO_GUIDE and "[NO_GUIDE]" in reply:
