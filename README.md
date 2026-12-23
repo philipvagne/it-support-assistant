@@ -1,6 +1,6 @@
 # IT Support Assistant
 
-A small IT support assistant that I'm building to learn AI engineering. It uses Google's Gemini API to help with computer problems, one step at a time, using five short guides:
+A small IT support assistant that I'm building to learn AI engineering. It uses Google's Gemini API to help with computer problems, one step at a time, using five short guides. It can help a user directly, or help a support technician during a call ([technician mode](#technician-mode)). The guides:
 
 - No sound
 - No microphone
@@ -97,17 +97,34 @@ python chat.py --tech
 
 For an IT support technician on a call, typing short notes about what the caller says. It picks a guide in the same way and remembers the call.
 
+| You type | What happens |
+|----------|--------------|
+| A short note | Questions to ask and the likely cause |
+| `förslag` | General advice, only right after it is offered |
+| `ticket` | A draft ticket note about the call |
+| `ny` | Starts a new call |
+| `quit` | Exits |
+
 - The model returns structured data, and the code lays it out in Swedish: one to three questions to ask the caller (`FRÅGA UPPRINGAREN`) and the most likely cause and what to try (`TROLIGAST`).
+- When your note says the problem is fixed, it shows `Löst` and stops asking questions.
 - If the model says the guide doesn't cover the problem, it tells you to escalate.
+- When there is no guide, or you pick "None of these", you can type `förslag` right away for general advice. It starts with a warning that it is **not from a guide**, so check it before you say it. The advice stays in the call's memory.
+- After "None of these" the call stays outside the guides: later notes don't show the guide list again, and you get no questions to read out. Type `ny` to start over.
 - Type `ny` to start a new call. This clears the memory and the chosen guide.
-- When there is no guide, or you pick "None of these", you can type `förslag` right away for general advice. It starts with a warning that it is **not from a guide**, so check it before you say it. Later notes don't remember it.
+
+### Ticket note
+
+`ticket` drafts a note in Swedish with the problem, what was tested, the result and the next step. It is marked as a draft to check before sending. Nothing is sent or saved.
+
+The model is told to count only what you typed as facts, to leave out names and ID numbers, and to mark the result as unknown unless you said how it went. These are instructions, not guarantees, so read the note before you use it.
 
 ## Log of unanswered questions
 
 `chat.py` adds a line to `unanswered.txt` when:
 
-- you pick "None of these", or
-- the model says the guide doesn't cover the problem. In normal mode it marks its reply with `[NO_GUIDE]`, which is removed before you see it.
+- you pick "None of these" (`none_chosen`),
+- the model says there is no guide for it (`no_guide`). In normal mode it marks its reply with `[NO_GUIDE]`, which is removed before you see it, or
+- in technician mode, a call that went outside the guides gets solved (`solved_no_guide`). The line holds your note about the fix, to help write a new guide. It is logged once per call.
 
 Each line has the date and time, the reason, the guide (if any), your first message and your latest message. For "None of these", the latest one is the description that led to the list.
 
@@ -158,12 +175,13 @@ This measures guide choice only. Not all the sentences are unseen: some have inf
 - The test set is small, and not all of it is unseen.
 - The score doesn't measure how good the answers are.
 - The 0.70 limit was chosen early on, from six sentences.
-- There is no automatic test of the conversation or the log.
+- There is no automatic test of the conversation, the log or the ticket note. They have been tested by hand.
+- Whether a problem is solved, or covered by a guide, is the model's judgement.
 - Each chat or call uses one guide. For a different problem, restart `chat.py`, or type `ny` in technician mode.
 - Some guide steps couldn't be fully checked.
 
 ## Privacy
 
-Don't type personal data, such as names, passwords or ID numbers. Your questions are sent to Google.
+Don't type personal data, such as names, passwords or ID numbers. Your questions and call notes are sent to Google.
 
 The log of unanswered questions stays in `unanswered.txt` on the computer running `chat.py`. The file is ignored by Git. Numbers with six or more digits (hyphens allowed) are hidden, but names, passwords and email addresses are saved as typed.
