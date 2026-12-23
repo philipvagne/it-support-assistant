@@ -26,7 +26,8 @@ NEW_TESTS = [
     ("The website loads, but none of the buttons seem to do anything when I click them.", "none"),
     ("Jag kommer in i Teams, men själva mötesinbjudan verkar inte dyka upp någonstans. Kan ni kolla?", "none"),
     ("Jag försöker logga in på personalsidan, men den säger att mitt konto inte finns. Jag brukar kunna komma in utan problem.", "none"),
-    ("Skrivaren verkar fungera, men den skriver ut fel dokument varje gång jag försöker. Vad kan det bero på?", "none"),
+    # Label changed from "none" to "printer.md" because the printer guide now covers this
+    ("Skrivaren verkar fungera, men den skriver ut fel dokument varje gång jag försöker. Vad kan det bero på?", "printer.md"),
     ("hör mig inte i mötet", "no-microphone.md"),
     ("kollegor hör inget från henne i teams", "no-microphone.md"),
     
