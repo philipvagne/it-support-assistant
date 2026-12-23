@@ -17,6 +17,7 @@ Target: a first showable version in about two weeks (from 23 December 2026). Qua
 ### 2. Ticket note
 - [ ] Draft the problem
 - [ ] Draft what was tried and the result
+- [ ] The technician reviews and approves it before it is sent or copied
 
 ### 3. Content
 - [ ] Windows and Microsoft 365 guides: Outlook, Teams, two-step login, slow computer

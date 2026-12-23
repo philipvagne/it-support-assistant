@@ -38,7 +38,22 @@ If you are unsure or can't solve it, suggest contacting IT support.
 Reply in the language the user writes in.
 """
 
+# Technician mode, used with --tech
+TECH_INSTRUCTION = """
+You help an IT support technician who is on a call.
+The technician types short notes about what the caller says.
+
+Always answer in Swedish, with menu names as written in the guide, in exactly this format:
+FRÅGA UPPRINGAREN: one short question the technician can read aloud
+TROLIGAST: the most likely cause and what to try, 1-2 sentences
+
+Only use the guide below. Where it says to contact IT support, tell the technician to escalate.
+If the guide doesn't cover the problem, start your reply with [NO_GUIDE] and say so after TROLIGAST.
+Never ask for passwords, PIN codes, login codes or personal details.
+"""
+
 NO_GUIDE = "--no-guide" in sys.argv[1:]
+TECH = "--tech" in sys.argv[1:] and not NO_GUIDE
 
 
 def log_unanswered(reason, title, first, latest):
@@ -62,7 +77,7 @@ client = genai.Client()
 if NO_GUIDE:
     print("Mode: no guide (experiment)")
 else:
-    print("Mode: guides")
+    print("Mode: technician" if TECH else "Mode: guides")
 
     # Setup: read and embed every guide once
     guides = load_guides(client)
@@ -71,7 +86,10 @@ else:
         print("Sorry, I can't answer right now. Please contact IT support.")
         sys.exit(1)
 
-print("Describe your problem. Type 'quit' to exit.")
+if TECH:
+    print("Type short notes about the call. 'ny' starts a new call, 'quit' exits.")
+else:
+    print("Describe your problem. Type 'quit' to exit.")
 
 previous_id = None
 guide = None
@@ -89,6 +107,17 @@ while True:
     if question.lower() == "quit":
         break
 
+    if TECH and question.lower() == "ny":
+        # New call: forget the conversation and the chosen guide
+        previous_id = None
+        guide = None
+        options = []
+        problem = ""
+        first_problem = ""
+        none_count = 0
+        print("New call.")
+        continue
+
     if first_problem == "":
         first_problem = question
 
@@ -105,7 +134,9 @@ while True:
                 log_unanswered("none_chosen", "", first_problem, problem)
                 options = []
                 none_count += 1
-                if none_count >= 2:
+                if TECH:
+                    print("Assistant: No guide chosen. Add more notes, or type 'ny'.")
+                elif none_count >= 2:
                     print("Assistant: I can't help with this one. Please contact IT support.")
                 else:
                     print("Assistant: OK, please explain the problem again in other words.")
@@ -130,6 +161,8 @@ while True:
 
         if NO_GUIDE:
             instruction = NO_GUIDE_INSTRUCTION
+        elif TECH:
+            instruction = TECH_INSTRUCTION + "\nGUIDE:\n" + guide["text"]
         else:
             instruction = SYSTEM_INSTRUCTION + "\nGUIDE:\n" + guide["text"]
 
