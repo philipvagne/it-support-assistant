@@ -12,9 +12,9 @@ NEW_TESTS = [
     ("I can't get into my computer. It keeps saying my password is wrong, but I'm sure I'm typing the right one.", "forgot-password.md"),
     ("Hey, I think I've forgotten my password. Can't seem to get logged in this morning.", "forgot-password.md"),
     ("Jag kommer inte in på datorn, den säger att lösenordet är fel hela tiden.", "forgot-password.md"),
-    ("Hej! Jag tror jag har glömt mitt lösenord. Kan ni hjälpa mig att komma in på datorn igen?", "forgot-password.md")
+    ("Hej! Jag tror jag har glömt mitt lösenord. Kan ni hjälpa mig att komma in på datorn igen?", "forgot-password.md"),
     ("My computer says there's no internet, and I can't get any work done online.", "no-internet.md"),
     ("Hey, the internet seems to have stopped working on my computer. Everything else is fine.", "no-internet.md"),
     ("Hej! Jag kommer inte ut på internet från min dator, det står bara att jag saknar anslutning.", "no-internet.md"),
-    ("Internet verkar ha försvunnit helt här. Jag kan inte öppna några hemsidor längre.", "no-internet.md")
+    ("Internet verkar ha försvunnit helt här. Jag kan inte öppna några hemsidor längre.", "no-internet.md"),
 ]
