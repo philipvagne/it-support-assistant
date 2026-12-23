@@ -21,4 +21,10 @@ NEW_TESTS = [
     ("The printer keeps saying there's a problem and won't print anything. I need to get some papers out.", "printer.md"),
     ("Jag försöker skriva ut några papper men det kommer ingenting från skrivaren.", "printer.md"),
     ("Skrivaren verkar ha slutat fungera, den bara står där och gör ingenting när jag försöker skriva ut.", "printer.md"),
+    ("I can join the meeting fine, but the presentation won't show up on the screen. Any idea what's wrong?", "none"),
+    ("I'm trying to open a shared folder, but it keeps saying I don't have permission. Could someone check?", "none"),
+    ("The website loads, but none of the buttons seem to do anything when I click them.", "none"),
+    ("Jag kommer in i Teams, men själva mötesinbjudan verkar inte dyka upp någonstans. Kan ni kolla?", "none"),
+    ("Jag försöker logga in på personalsidan, men den säger att mitt konto inte finns. Jag brukar kunna komma in utan problem.", "none"),
+    ("Skrivaren verkar fungera, men den skriver ut fel dokument varje gång jag försöker. Vad kan det bero på?", "none"),
 ]
