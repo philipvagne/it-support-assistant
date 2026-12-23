@@ -72,6 +72,8 @@ This is an experiment mode for comparing answers with and without guides. It pic
 
 ## How chat.py works
 
+This describes the normal mode.
+
 1. At startup it makes an embedding (a list of numbers describing the meaning) of each guide.
 2. It compares your question with each guide and picks the closest one.
 3. If the score is below 0.70, it asks you to choose between the two closest guides, or "None of these". The second time you pick "None of these", it tells you to contact IT support.
@@ -87,12 +89,25 @@ The model is instructed to:
 
 These are instructions to the model, not guarantees.
 
+## Technician mode
+
+```bash
+python chat.py --tech
+```
+
+For an IT support technician on a call, typing short notes about what the caller says. It picks a guide in the same way and remembers the call.
+
+- The model returns structured data, and the code lays it out in Swedish: one to three questions to ask the caller (`FRÅGA UPPRINGAREN`) and the most likely cause and what to try (`TROLIGAST`).
+- If the model says the guide doesn't cover the problem, it tells you to escalate.
+- Type `ny` to start a new call. This clears the memory and the chosen guide.
+- When there is no guide, or you pick "None of these", you can type `förslag` right away for general advice. It starts with a warning that it is **not from a guide**, so check it before you say it. Later notes don't remember it.
+
 ## Log of unanswered questions
 
 `chat.py` adds a line to `unanswered.txt` when:
 
 - you pick "None of these", or
-- the model marks its reply with `[NO_GUIDE]` (the tag is removed before you see it).
+- the model says the guide doesn't cover the problem. In normal mode it marks its reply with `[NO_GUIDE]`, which is removed before you see it.
 
 Each line has the date and time, the reason, the guide (if any), your first message and your latest message. For "None of these", the latest one is the description that led to the list.
 
@@ -114,7 +129,7 @@ This one prints embedding scores for the `tests/test_hard.py` sentences. It call
 python -m experiments.embed_guide
 ```
 
-`tests/test_new.py` holds 28 sentences for testing how a guide is chosen. This scores them with the same code `chat.py` uses, and counts each as direct, asked or wrong. It calls the API:
+`tests/test_new.py` holds 41 sentences for testing how a guide is chosen. This scores them with the same code `chat.py` uses, and counts each as direct, asked or wrong. It calls the API:
 
 ```bash
 python -m tests.score_new
@@ -130,21 +145,21 @@ On `tests/test_hard.py`, when there were only the sound and microphone guides:
 - Embeddings ranked the right guide first in all 5.
 - No score limit could cleanly separate the unrelated question, so the assistant asks when unsure.
 
-Latest result from `python -m tests.score_new`, on 28 sentences:
+Latest result from `python -m tests.score_new`, on 41 sentences:
 
-- 20 went directly to the right guide.
-- 7 asked the user to choose.
-- 1 was wrong.
+- 33 went directly to the right guide.
+- 8 asked the user to choose. 7 of them are unrelated problems.
+- 0 were wrong.
 
-This measures guide choice only.
+This measures guide choice only. Not all the sentences are unseen: some have influenced the guides, and one was relabelled from unrelated to printer after the printer guide was extended.
 
 ## Known limitations
 
-- The test set is small.
+- The test set is small, and not all of it is unseen.
 - The score doesn't measure how good the answers are.
 - The 0.70 limit was chosen early on, from six sentences.
 - There is no automatic test of the conversation or the log.
-- Each chat uses one guide. Restart `chat.py` for a different problem.
+- Each chat or call uses one guide. For a different problem, restart `chat.py`, or type `ny` in technician mode.
 - Some guide steps couldn't be fully checked.
 
 ## Privacy
