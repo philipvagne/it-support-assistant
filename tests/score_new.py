@@ -3,7 +3,11 @@ from google import genai
 from retrieval import load_guides, rank_guides
 from tests.test_new import NEW_TESTS
 
-TITLES = {"no-sound.md": "No sound", "no-microphone.md": "No microphone"}
+TITLES = {
+    "no-sound.md": "No sound",
+    "no-microphone.md": "No microphone",
+    "forgot-password.md": "Forgotten password",
+}
 
 load_dotenv()
 client = genai.Client()

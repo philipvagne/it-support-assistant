@@ -9,4 +9,8 @@ NEW_TESTS = [
     ("Min kollega säger att det låter som att jag är jättelångt bort när jag pratar. Hon hör knappt vad jag säger.", "no-microphone.md"),
     ("The sound just stopped working. I've restarted the computer but that didn't help.", "no-sound.md"),
     ("Hej, min röst verkar inte komma fram när jag ringer upp folk via datorn. De hör mig inte alls.", "no-microphone.md"),
+    ("I can't get into my computer. It keeps saying my password is wrong, but I'm sure I'm typing the right one.", "forgot-password.md"),
+    ("Hey, I think I've forgotten my password. Can't seem to get logged in this morning.", "forgot-password.md"),
+    ("Jag kommer inte in på datorn, den säger att lösenordet är fel hela tiden.", "forgot-password.md"),
+    ("Hej! Jag tror jag har glömt mitt lösenord. Kan ni hjälpa mig att komma in på datorn igen?", "forgot-password.md")
 ]
