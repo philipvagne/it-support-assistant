@@ -8,6 +8,7 @@ TITLES = {
     "no-microphone.md": "No microphone",
     "forgot-password.md": "Forgotten password",
     "no-internet.md": "No internet",
+    "printer.md": "Printer problems",
 }
 
 load_dotenv()
