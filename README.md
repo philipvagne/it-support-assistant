@@ -77,8 +77,18 @@ This is an experiment mode for comparing answers with and without guides. It pic
 | `chat.py` | The terminal: reads what you type and shows the result |
 | `assistant.py` | The decisions: what happens with a note, what is remembered and what is logged |
 | `retrieval.py` | Reads the guides and picks the closest one |
+| `app.py` | Opens the window (in progress) |
+| `window.html` | The layout and style of the window |
 
 `assistant.py` doesn't read input or show answers. It returns a result, so that another interface, such as a window, can use the same rules.
+
+## The window (in progress)
+
+```bash
+python app.py
+```
+
+So far it only shows the layout: the text field and buttons do nothing yet, and it makes no API calls. Use `chat.py` to talk to the assistant.
 
 ## How it works
 
