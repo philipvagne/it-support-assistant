@@ -2,6 +2,8 @@
 
 ## Symptoms
 You hear nothing from the computer.
+I can't hear anything in a meeting or in Teams
+Jag hör inget i mötet
 
 ## Steps
 1. Click the speaker icon at the bottom right of your screen.
