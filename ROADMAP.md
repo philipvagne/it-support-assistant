@@ -4,9 +4,9 @@
 An IT support assistant that is good enough to show on my CV and portfolio. It's also how I'm learning AI engineering.
 
 ## To do, before it goes on the CV
-- [ ] At least 5 guides, preferably more (candidates: forgotten password, no network, Teams)
-- [ ] A larger test set, with new sentences for each guide that the settings weren't tuned on
-- [ ] An automatic test of how chat.py chooses a guide
+- [x] At least 5 guides, preferably more (candidates: forgotten password, no network, Teams)
+- [x] A larger test set, with new sentences for each guide that the settings weren't tuned on
+- [x] An automatic test of how chat.py chooses a guide
 - [ ] A web interface I can link to, with the API key kept on the server and a limit on messages
 - [ ] Add it to my CV and portfolio
 - [ ] Try "guide for facts, model decides the order" and compare it with the current version

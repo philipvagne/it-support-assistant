@@ -58,13 +58,21 @@ Type `quit` to leave `chat.py` or `experiments/find_guide.py`. `find_guide.py` d
 
 ## How chat.py works
 
+There are five guides: no sound, no microphone, forgotten password, no internet and printer problems.
+
 1. At startup it makes an embedding (a list of numbers describing the meaning) of each guide.
 2. It compares your question with each guide and picks the closest one.
 3. If the score is below 0.70, it asks you to choose between the two closest guides, or "None of these".
 4. It keeps that guide for the whole chat and sends it to Gemini with each message.
 5. It remembers the conversation through `previous_interaction_id`, until you quit.
 
-The model is told to give one step at a time and to only use the guide. It may not always follow this.
+The model is instructed to:
+
+- give one step at a time and only use the guide
+- never ask for passwords or codes
+- reply in the language you write in
+
+These are instructions to the model, not guarantees.
 
 ## Tests
 
@@ -84,7 +92,7 @@ This one prints embedding scores for the `tests/test_hard.py` sentences. It call
 python -m experiments.embed_guide
 ```
 
-`tests/test_new.py` holds 10 sentences for testing how a guide is chosen. This scores them with the same code `chat.py` uses, and counts each as direct, asked or wrong. It calls the API:
+`tests/test_new.py` holds 28 sentences for testing how a guide is chosen. This scores them with the same code `chat.py` uses, and counts each as direct, asked or wrong. It calls the API:
 
 ```bash
 python -m tests.score_new
@@ -94,28 +102,26 @@ python -m tests.score_new
 
 ## What I learned
 
-On `tests/test_hard.py`:
+On `tests/test_hard.py`, when there were only the sound and microphone guides:
 
 - Keywords found the right guide in 0 of 5 real problems. They passed 1 of 6 overall, and that one was an unrelated question (a printer).
 - Embeddings ranked the right guide first in all 5.
 - No score limit could cleanly separate the unrelated question, so the assistant asks when unsure.
 
-On `tests/test_new.py`, 10 sentences written before any scoring:
+Latest recorded result from `python -m tests.score_new`, on the first 22 sentences in `tests/test_new.py`:
 
-- 8 went directly to the right guide.
+- 20 went directly to the right guide.
 - 2 unrelated ones asked the user.
 - 0 were wrong.
 
-This is a small test with only two guides.
+Six near-miss sentences added after that are not in this result.
 
 ## Known limitations
 
-- There are only two guides: no sound and no microphone.
-- The test set is very small.
-- The 0.70 limit was chosen from the same six sentences in `tests/test_hard.py`.
-- There is no automatic test of `chat.py`.
+- The test set is small.
+- The score only measures which guide is chosen, not how good the answers are.
 - Each chat uses one guide. Restart `chat.py` for a different problem.
-- The answer language is inconsistent.
+- Some guide steps couldn't be fully checked.
 
 ## Privacy
 
