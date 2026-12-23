@@ -126,3 +126,5 @@ Six near-miss sentences added after that are not in this result.
 ## Privacy
 
 Don't type personal data, such as names, passwords or ID numbers. Your questions are sent to Google.
+
+`chat.py` saves questions it couldn't answer to `unanswered.txt` on the computer running it. The file is ignored by Git. Long numbers are hidden, but names, passwords and email addresses are saved as typed.

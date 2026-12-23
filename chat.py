@@ -1,9 +1,13 @@
+import re
 import sys
+from datetime import datetime
+from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
 from retrieval import load_guides, rank_guides
 
 MODEL = "gemini-3.5-flash-lite"
+LOG_FILE = Path(__file__).parent / "unanswered.txt"
 
 SYSTEM_INSTRUCTION = """
 You are an IT support assistant.
@@ -18,6 +22,7 @@ If the user types one, tell them not to share it, do not repeat it, and suggest 
 Guides may have sections for different situations. Use the section that matches what the user already told you, and don't ask about things their description rules out.
 Before the first step, check that the guide covers the user's actual problem. If it only covers something similar, say you don't have a guide for this and suggest contacting IT support.
 Only use the guide below. If it doesn't cover the problem, say so and suggest contacting IT support.
+If the guide doesn't cover the user's problem, start your reply with [NO_GUIDE].
 If the steps that apply have been tried and it still doesn't work, suggest contacting IT support.
 Reply in the language the user writes in: Swedish to Swedish, English to English. The language of the guide does not matter.
 """
@@ -34,6 +39,21 @@ Reply in the language the user writes in.
 """
 
 NO_GUIDE = "--no-guide" in sys.argv[1:]
+
+
+def log_unanswered(reason, title, first, latest):
+    """Add one line to unanswered.txt about a question we couldn't answer."""
+    fields = [reason, title or "-", first, latest]
+    # Keep each field on one line, and hide long numbers such as personal ID numbers
+    fields = [re.sub(r"\d(?:-?\d){5,}", "[number]", " ".join(f.split())) for f in fields]
+    time = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    try:
+        with LOG_FILE.open("a", encoding="utf-8", errors="replace") as file:
+            file.write(" | ".join([time] + fields) + "\n")
+    except OSError as error:
+        print("(Developer note: could not write the log:", error, ")")
+
 
 load_dotenv()
 client = genai.Client()
@@ -57,6 +77,7 @@ previous_id = None
 guide = None
 options = []
 problem = ""
+first_problem = ""
 none_count = 0
 
 while True:
@@ -68,6 +89,9 @@ while True:
     if question.lower() == "quit":
         break
 
+    if first_problem == "":
+        first_problem = question
+
     try:
         if guide is None and options:
             # The user is answering the list of choices
@@ -78,6 +102,7 @@ while True:
                 guide = options[int(question) - 1]
                 question = problem
             elif question == none_number:
+                log_unanswered("none_chosen", "", first_problem, problem)
                 options = []
                 none_count += 1
                 if none_count >= 2:
@@ -120,8 +145,14 @@ while True:
         continue
 
     previous_id = interaction.id
-    print("Assistant:", interaction.output_text)
+    reply = interaction.output_text or ""
     title = "none" if NO_GUIDE else guide["title"]
+
+    if not NO_GUIDE and "[NO_GUIDE]" in reply:
+        reply = reply.replace("[NO_GUIDE]", "").strip()
+        log_unanswered("no_guide", title, first_problem, question)
+
+    print("Assistant:", reply)
     print("(guide:", title, "| tokens in:", interaction.usage.total_input_tokens,
           "out:", interaction.usage.total_output_tokens, ")")
 

@@ -7,3 +7,6 @@
 # Python cache files
 __pycache__/
 *.pyc
+
+# Log of unanswered questions (contains what users typed)
+unanswered.txt
