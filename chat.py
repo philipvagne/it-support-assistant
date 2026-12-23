@@ -22,16 +22,34 @@ If the steps that apply have been tried and it still doesn't work, suggest conta
 Reply in the language the user writes in: Swedish to Swedish, English to English. The language of the guide does not matter.
 """
 
+# Experiment mode, used with --no-guide to compare answers
+NO_GUIDE_INSTRUCTION = """
+You are an IT support assistant for non-technical users, so use simple words.
+Give only one step in each answer, then ask what they see. Keep answers short.
+Don't ask about things the user's description already rules out.
+Never ask for passwords, PIN codes, login codes, personal ID numbers or bank details. If the user types one, tell them not to share it and don't repeat it.
+Don't suggest anything that could delete files or affect other people.
+If you are unsure or can't solve it, suggest contacting IT support.
+Reply in the language the user writes in.
+"""
+
+NO_GUIDE = "--no-guide" in sys.argv[1:]
+
 load_dotenv()
 client = genai.Client()
 
 
-# Setup: read and embed every guide once
-guides = load_guides(client)
+if NO_GUIDE:
+    print("Mode: no guide (experiment)")
+else:
+    print("Mode: guides")
 
-if not guides:
-    print("Sorry, I can't answer right now. Please contact IT support.")
-    sys.exit(1)
+    # Setup: read and embed every guide once
+    guides = load_guides(client)
+
+    if not guides:
+        print("Sorry, I can't answer right now. Please contact IT support.")
+        sys.exit(1)
 
 print("Describe your problem. Type 'quit' to exit.")
 
@@ -71,7 +89,7 @@ while True:
                 print("Assistant: Please type one of the numbers.")
                 continue
 
-        elif guide is None:
+        elif guide is None and not NO_GUIDE:
             ranked, confident = rank_guides(client, guides, question)
 
             if confident:
@@ -85,9 +103,14 @@ while True:
                 print(f"  {len(options) + 1}. None of these")
                 continue
 
+        if NO_GUIDE:
+            instruction = NO_GUIDE_INSTRUCTION
+        else:
+            instruction = SYSTEM_INSTRUCTION + "\nGUIDE:\n" + guide["text"]
+
         interaction = client.interactions.create(
             model=MODEL,
-            system_instruction=SYSTEM_INSTRUCTION + "\nGUIDE:\n" + guide["text"],
+            system_instruction=instruction,
             input=question,
             previous_interaction_id=previous_id,
         )
@@ -98,7 +121,8 @@ while True:
 
     previous_id = interaction.id
     print("Assistant:", interaction.output_text)
-    print("(guide:", guide["title"], "| tokens in:", interaction.usage.total_input_tokens,
+    title = "none" if NO_GUIDE else guide["title"]
+    print("(guide:", title, "| tokens in:", interaction.usage.total_input_tokens,
           "out:", interaction.usage.total_output_tokens, ")")
 
 print("Goodbye!")
