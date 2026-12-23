@@ -27,4 +27,17 @@ NEW_TESTS = [
     ("Jag kommer in i Teams, men själva mötesinbjudan verkar inte dyka upp någonstans. Kan ni kolla?", "none"),
     ("Jag försöker logga in på personalsidan, men den säger att mitt konto inte finns. Jag brukar kunna komma in utan problem.", "none"),
     ("Skrivaren verkar fungera, men den skriver ut fel dokument varje gång jag försöker. Vad kan det bero på?", "none"),
+    
+        # Short technician notes
+    ("Inget ljud i Teams", "no-sound.md"),
+    ("Hör inget från mötet", "no-sound.md"),
+    ("Mikrofon fungerar inte i Zoom", "no-microphone.md"),
+    ("Kollegor hör inte användaren", "no-microphone.md"),
+    ("Glömt lösenord till datorn", "forgot-password.md"),
+    ("Kan inte logga in", "forgot-password.md"),
+    ("Internet ligger nere", "no-internet.md"),
+    ("Ingen uppkoppling på kontoret", "no-internet.md"),
+    ("Skrivaren svarar inte", "printer.md"),
+    ("Kan inte skriva ut dokument", "printer.md"),
+    ("hör inget i teams", "no-sound.md"),
 ]
