@@ -11,6 +11,11 @@ An IT support assistant that is good enough to show on my CV and portfolio. It's
 - [ ] Add it to my CV and portfolio
 - [ ] Try "guide for facts, model decides the order" and compare it with the current version
 
+## Before it could be a live service
+- [ ] Group and count unanswered questions, to see which problems come up most
+- [ ] Hand over to a person when the assistant can't help
+- [ ] Privacy for the log: tell users it's saved, delete old entries, limit who can read it (GDPR)
+
 ## Decisions so far
 - The assistant gives one step at a time and uses the user's answers to choose the next one
 - If the best embedding score is below 0.70, it asks the user to choose a guide or "None of these"
