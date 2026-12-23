@@ -1,3 +1,4 @@
+import json
 import re
 import sys
 from datetime import datetime
@@ -43,14 +44,30 @@ TECH_INSTRUCTION = """
 You help an IT support technician who is on a call.
 The technician types short notes about what the caller says.
 
-Always answer in Swedish, with menu names as written in the guide, in exactly this format:
-FRÅGA UPPRINGAREN: the next thing to ask, readable aloud. Each question asks about one thing only. If there is more than one question, put each on its own line, numbered 1., 2., 3. Never more than three.
-TROLIGAST: the most likely cause and what to try, 1-2 sentences
+Write in Swedish, with menu names as written in the guide.
+questions: 1 to 3 short questions the technician can read aloud, each about one thing only.
+likely_cause: the most likely cause and what to try, 1-2 sentences.
+covered_by_guide: Check whether the guide covers the caller's actual problem. If it only covers something similar, set covered_by_guide to false.
 
 Only use the guide below. Where it says to contact IT support, tell the technician to escalate.
-If the guide doesn't cover the problem, start your reply with [NO_GUIDE] and say so after TROLIGAST.
 Never ask for passwords, PIN codes, login codes or personal details.
 """
+
+# The JSON the model must return in technician mode
+TECH_FORMAT = {
+    "type": "text",
+    "mime_type": "application/json",
+    "schema": {
+        "type": "object",
+        "properties": {
+            "covered_by_guide": {"type": "boolean"},
+            "questions": {"type": "array", "items": {"type": "string"},
+                          "minItems": 1, "maxItems": 3},
+            "likely_cause": {"type": "string"},
+        },
+        "required": ["covered_by_guide", "questions", "likely_cause"],
+    },
+}
 
 NO_GUIDE = "--no-guide" in sys.argv[1:]
 TECH = "--tech" in sys.argv[1:] and not NO_GUIDE
@@ -68,6 +85,35 @@ def log_unanswered(reason, title, first, latest):
             file.write(" | ".join([time] + fields) + "\n")
     except OSError as error:
         print("(Developer note: could not write the log:", error, ")")
+
+
+def read_tech_reply(text):
+    """Return the model's JSON as a dict, or None if it can't be used."""
+    try:
+        answer = json.loads(text)
+        valid = (isinstance(answer["covered_by_guide"], bool)
+                 and isinstance(answer["likely_cause"], str)
+                 and isinstance(answer["questions"], list)
+                 and len(answer["questions"]) > 0
+                 and all(isinstance(q, str) for q in answer["questions"]))
+    except (ValueError, KeyError, TypeError):
+        return None
+    return answer if valid else None
+
+
+def tech_layout(answer):
+    """Turn the model's answer into the text the technician sees."""
+    if not answer["covered_by_guide"]:
+        return "Det finns ingen guide för detta. Eskalera ärendet."
+
+    questions = answer["questions"]
+    if len(questions) == 1:
+        ask = "FRÅGA UPPRINGAREN: " + questions[0]
+    else:
+        numbered = [f"{number}. {q}" for number, q in enumerate(questions, start=1)]
+        ask = "\n".join(["FRÅGA UPPRINGAREN:"] + numbered)
+
+    return ask + "\nTROLIGAST: " + answer["likely_cause"]
 
 
 load_dotenv()
@@ -166,11 +212,15 @@ while True:
         else:
             instruction = SYSTEM_INSTRUCTION + "\nGUIDE:\n" + guide["text"]
 
+        # Only technician mode asks for JSON
+        extra = {"response_format": TECH_FORMAT} if TECH else {}
+
         interaction = client.interactions.create(
             model=MODEL,
             system_instruction=instruction,
             input=question,
             previous_interaction_id=previous_id,
+            **extra,
         )
     except Exception as error:
         print("Sorry, I can't answer right now. Please contact IT support.")
@@ -181,11 +231,22 @@ while True:
     reply = interaction.output_text or ""
     title = "none" if NO_GUIDE else guide["title"]
 
-    if not NO_GUIDE and "[NO_GUIDE]" in reply:
+    if TECH:
+        answer = read_tech_reply(reply)
+        if answer is None:
+            reply = "Could not read the answer. Add a note to try again."
+        else:
+            if not answer["covered_by_guide"]:
+                log_unanswered("no_guide", title, first_problem, question)
+            reply = tech_layout(answer)
+    elif not NO_GUIDE and "[NO_GUIDE]" in reply:
         reply = reply.replace("[NO_GUIDE]", "").strip()
         log_unanswered("no_guide", title, first_problem, question)
 
-    print("Assistant:", reply)
+    if TECH:
+        print(reply)
+    else:
+        print("Assistant:", reply)
     print("(guide:", title, "| tokens in:", interaction.usage.total_input_tokens,
           "out:", interaction.usage.total_output_tokens, ")")
 
